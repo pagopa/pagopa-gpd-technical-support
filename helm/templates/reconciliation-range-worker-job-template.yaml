@@ -1,0 +1,103 @@
+{{- $worker := .Values.reconciliationRangeWorker | default dict }}
+{{- if $worker.enabled }}
+{{- $image := index .Values "microservice-chart" "image" }}
+{{- $configName := printf "%s-range-worker-config" .Release.Name | trunc 63 | trimSuffix "-" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%s-range-worker-template" .Release.Name | trunc 63 | trimSuffix "-" }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: reconciliation-range-worker
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/managed-by: {{ .Release.Service | quote }}
+data:
+  job.yaml: |
+    apiVersion: batch/v1
+    kind: Job
+    metadata:
+      generateName: gpd-reconciliation-range-
+      namespace: {{ .Release.Namespace }}
+      labels:
+        app.kubernetes.io/name: reconciliation-range-worker
+        app.kubernetes.io/instance: {{ .Release.Name | quote }}
+        app.kubernetes.io/component: worker
+    spec:
+      # First DEV tests: failures require an explicit restart.
+      backoffLimit: 0
+      completions: 1
+      parallelism: 1
+      ttlSecondsAfterFinished: {{ $worker.ttlSecondsAfterFinished }}
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: reconciliation-range-worker
+            app.kubernetes.io/instance: {{ .Release.Name | quote }}
+            app.kubernetes.io/component: worker
+            azure.workload.identity/use: "true"
+        spec:
+          serviceAccountName: {{ $worker.serviceAccountName | quote }}
+          restartPolicy: Never
+          terminationGracePeriodSeconds: {{ $worker.terminationGracePeriodSeconds }}
+          securityContext:
+{{ toYaml $worker.podSecurityContext | indent 12 }}
+          containers:
+            - name: range-worker
+              image: {{ printf "%s:%s" $image.repository $image.tag | quote }}
+              imagePullPolicy: {{ $image.pullPolicy | default "IfNotPresent" }}
+              args:
+                - --reconciliation-range-worker
+              securityContext:
+{{ toYaml $worker.securityContext | indent 16 }}
+              resources:
+{{ toYaml $worker.resources | indent 16 }}
+              envFrom:
+                - configMapRef:
+                    name: {{ $configName }}
+              env:
+                - name: RECONCILIATION_EXECUTION_ID
+                  value: "__EXECUTION_ID__"
+                - name: APP_ENVIRONMENT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: {{ $worker.existingConfigMap | quote }}
+                      key: APP_ENVIRONMENT
+                - name: JAVA_OPTS
+                  valueFrom:
+                    configMapKeyRef:
+                      name: {{ $worker.existingConfigMap | quote }}
+                      key: JAVA_OPTS
+                - name: RECONCILIATION_COSMOS_ENDPOINT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: {{ $worker.existingConfigMap | quote }}
+                      key: RECONCILIATION_COSMOS_ENDPOINT
+                - name: RECONCILIATION_COSMOS_DATABASE_NAME
+                  valueFrom:
+                    configMapKeyRef:
+                      name: {{ $worker.existingConfigMap | quote }}
+                      key: RECONCILIATION_COSMOS_DATABASE_NAME
+                - name: RECONCILIATION_COSMOS_RUNS_CONTAINER_NAME
+                  valueFrom:
+                    configMapKeyRef:
+                      name: {{ $worker.existingConfigMap | quote }}
+                      key: RECONCILIATION_COSMOS_RUNS_CONTAINER_NAME
+                - name: RECONCILIATION_COSMOS_REPORTS_CONTAINER_NAME
+                  valueFrom:
+                    configMapKeyRef:
+                      name: {{ $worker.existingConfigMap | quote }}
+                      key: RECONCILIATION_COSMOS_REPORTS_CONTAINER_NAME
+                - name: RECONCILIATION_COSMOS_RANGE_RUNS_CONTAINER_NAME
+                  value: gpd-reconciliation-range-runs
+                - name: RECONCILIATION_COSMOS_USE_MANAGED_IDENTITY
+                  valueFrom:
+                    configMapKeyRef:
+                      name: {{ $worker.existingConfigMap | quote }}
+                      key: RECONCILIATION_COSMOS_USE_MANAGED_IDENTITY
+                - name: RECONCILIATION_COSMOS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ $worker.existingSecret | quote }}
+                      key: {{ $worker.cosmosKeySecretKey | quote }}
+{{- end }}

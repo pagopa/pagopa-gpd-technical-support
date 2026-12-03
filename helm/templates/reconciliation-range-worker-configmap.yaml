@@ -1,0 +1,20 @@
+{{- $worker := .Values.reconciliationRangeWorker | default dict }}
+{{- if $worker.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%s-range-worker-config" .Release.Name | trunc 63 | trimSuffix "-" }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: reconciliation-range-worker
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/managed-by: {{ .Release.Service | quote }}
+data:
+  RECONCILIATION_RANGE_API_BASE_URL: {{ required "reconciliationRangeWorker.apiBaseUrl is required" $worker.apiBaseUrl | quote }}
+  RECONCILIATION_RANGE_POLL_INTERVAL: {{ required "reconciliationRangeWorker.pollInterval is required" $worker.pollInterval | quote }}
+  RECONCILIATION_RANGE_DAILY_TIMEOUT: {{ required "reconciliationRangeWorker.dailyTimeout is required" $worker.dailyTimeout | quote }}
+  RECONCILIATION_RANGE_CONNECT_TIMEOUT: {{ required "reconciliationRangeWorker.connectTimeout is required" $worker.connectTimeout | quote }}
+  RECONCILIATION_RANGE_REQUEST_TIMEOUT: {{ required "reconciliationRangeWorker.requestTimeout is required" $worker.requestTimeout | quote }}
+  RECONCILIATION_RANGE_SHUTDOWN_GRACE: {{ required "reconciliationRangeWorker.shutdownGrace is required" $worker.shutdownGrace | quote }}
+{{- end }}
