@@ -2,8 +2,8 @@ apiVersion: v2
 name: pagopa-gpd-technical-support
 description: Microservice exposing technical support APIs for GPD
 type: application
-version: 0.31.0
-appVersion: 0.0.9-5-PIDM-2546-reconciliation-range
+version: 0.32.0
+appVersion: 0.0.9-6-PIDM-2546-reconciliation-range
 dependencies:
   - name: microservice-chart
     version: 8.4.1
