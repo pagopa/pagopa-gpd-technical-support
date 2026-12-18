@@ -1,5 +1,6 @@
 package it.gov.pagopa.gpd.technicalsupport.service.reconciliation;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import it.gov.pagopa.gpd.technicalsupport.config.reconciliation.ReconciliationProperties;
@@ -70,5 +71,40 @@ class PositionStatusReconciliationValidatorTest {
     assertThatThrownBy(() -> validator.validate(request))
         .isInstanceOf(AppException.class)
         .hasMessageContaining("too recent");
+  }
+
+  @Test
+  void validate_shouldAcceptThreeInclusiveDaysByDefault() {
+    PositionStatusReconciliationValidator defaultValidator = new PositionStatusReconciliationValidator(
+        new ReconciliationProperties(),
+        Clock.fixed(Instant.parse("2026-05-29T10:00:00Z"), ZoneOffset.UTC));
+    PositionStatusReconciliationRequest request = new PositionStatusReconciliationRequest(
+        LocalDate.of(2026, Month.MAY, 20), LocalDate.of(2026, Month.MAY, 22),
+        List.of(ServiceType.GPD), false);
+
+    assertThatCode(() -> defaultValidator.validate(request)).doesNotThrowAnyException();
+  }
+
+  @Test
+  void validate_shouldRejectFourInclusiveDaysByDefault() {
+    PositionStatusReconciliationValidator defaultValidator = new PositionStatusReconciliationValidator(
+        new ReconciliationProperties(),
+        Clock.fixed(Instant.parse("2026-05-29T10:00:00Z"), ZoneOffset.UTC));
+    PositionStatusReconciliationRequest request = new PositionStatusReconciliationRequest(
+        LocalDate.of(2026, Month.MAY, 20), LocalDate.of(2026, Month.MAY, 23),
+        List.of(ServiceType.GPD), false);
+
+    assertThatThrownBy(() -> defaultValidator.validate(request))
+        .isInstanceOf(AppException.class)
+        .hasMessageContaining("maximum of 3 days");
+  }
+
+  @Test
+  void validate_shouldHonorConfiguredWindowOverride() {
+    PositionStatusReconciliationRequest request = new PositionStatusReconciliationRequest(
+        LocalDate.of(2026, Month.MAY, 20), LocalDate.of(2026, Month.MAY, 26),
+        List.of(ServiceType.GPD), false);
+
+    assertThatCode(() -> validator.validate(request)).doesNotThrowAnyException();
   }
 }

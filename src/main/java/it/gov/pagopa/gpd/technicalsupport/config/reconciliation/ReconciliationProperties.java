@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "reconciliation")
 public class ReconciliationProperties {
 
-  private int maxProcessingWindowDays = 7;
+  private int maxProcessingWindowDays = 3;
   private int minProcessingDelayDays = 1;
   private int reportPartitionBuckets = 16;
   private int candidateChunkSize = 500;
