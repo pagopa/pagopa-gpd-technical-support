@@ -4,7 +4,7 @@ microservice-chart:
   fullnameOverride: ""
   image:
     repository: ghcr.io/pagopa/pagopa-gpd-technical-support
-    tag: "0.0.9-9-PIDM-2546-reconciliation-range"
+    tag: "0.0.9-10-PIDM-2546-reconciliation-range"
     pullPolicy: Always
   livenessProbe:
     handlerType: httpGet
@@ -136,7 +136,6 @@ microservice-chart:
       pullPolicy: Always
     envConfig: {JAVA_OPTS: "-XX:-UseBASE64Intrinsics"}
     envSecret: {}
-
 reconciliationRangeWorker:
   enabled: true
   # The worker image will use microservice-chart.image.
