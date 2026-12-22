@@ -136,3 +136,36 @@ microservice-chart:
       pullPolicy: Always
     envConfig: {JAVA_OPTS: "-XX:-UseBASE64Intrinsics"}
     envSecret: {}
+
+reconciliationRangeWorker:
+  enabled: true
+  # The worker image will use microservice-chart.image.
+  serviceAccountName: "gps-workload-identity"
+  existingConfigMap: "pagopa-gpd-technical-support-microservice-chart"
+  existingSecret: "pagopa-gpd-technical-support-microservice-chart"
+  cosmosKeySecretKey: "gpd-technical-support-reconciliation-cosmos-key"
+  apiBaseUrl: "http://pagopa-gpd-technical-support-microservice-chart.gps.svc.cluster.local:8080"
+  pollInterval: "5s"
+  dailyTimeout: "24h"
+  connectTimeout: "3s"
+  requestTimeout: "15s"
+  shutdownGrace: "30s"
+  scanInterval: "5s"
+  discoveryPageSize: 10
+  terminationGracePeriodSeconds: 60
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "512Mi"
+    limits:
+      cpu: "500m"
+      memory: "768Mi"
+  podSecurityContext:
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: false
+    capabilities:
+      drop:
+        - ALL
