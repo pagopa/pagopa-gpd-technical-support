@@ -10,7 +10,7 @@ class ReconciliationPropertiesTest {
   void defaultValues_shouldBeConsistent() {
     ReconciliationProperties properties = new ReconciliationProperties();
 
-    assertThat(properties.getMaxProcessingWindowDays()).isEqualTo(7);
+    assertThat(properties.getMaxProcessingWindowDays()).isEqualTo(3);
     assertThat(properties.getMinProcessingDelayDays()).isEqualTo(1);
     assertThat(properties.getReportPartitionBuckets()).isEqualTo(16);
   }

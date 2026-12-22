@@ -4,7 +4,7 @@ microservice-chart:
   fullnameOverride: ""
   image:
     repository: ghcr.io/pagopa/pagopa-gpd-technical-support
-    tag: "0.0.9"
+    tag: "0.0.9-10-PIDM-2546-reconciliation-range"
     pullPolicy: Always
   livenessProbe:
     handlerType: httpGet
@@ -75,7 +75,7 @@ microservice-chart:
     CORS_CONFIGURATION: '{"origins": ["*"], "methods": ["*"]}'
     DEFAULT_LOGGING_LEVEL: "INFO"
     APP_LOGGING_LEVEL: "INFO"
-    RECONCILIATION_MAX_PROCESSING_WINDOW_DAYS: "7"
+    RECONCILIATION_MAX_PROCESSING_WINDOW_DAYS: "3"
     RECONCILIATION_MIN_PROCESSING_DELAY_DAYS: "1"
     RECONCILIATION_REPORT_PARTITION_BUCKETS: "16"
     RECONCILIATION_CANDIDATE_CHUNK_SIZE: "100"

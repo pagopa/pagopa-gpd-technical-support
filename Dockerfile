@@ -20,4 +20,4 @@ EXPOSE 8080
 
 USER spring
 
-ENTRYPOINT ["sh", "-c", "java ${JAVA_OPTS:-} -jar /app/application.jar"]
+ENTRYPOINT ["sh", "-c", "exec java ${JAVA_OPTS:-} -jar /app/application.jar \"$@\"", "--"]

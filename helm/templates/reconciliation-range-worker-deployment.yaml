@@ -1,0 +1,68 @@
+{{- $worker := .Values.reconciliationRangeWorker | default dict }}
+{{- if $worker.enabled }}
+{{- $image := index .Values "microservice-chart" "image" }}
+{{- $configName := printf "%s-range-worker-config" .Release.Name | trunc 63 | trimSuffix "-" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ printf "%s-range-worker" .Release.Name | trunc 63 | trimSuffix "-" }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: reconciliation-range-worker
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/managed-by: {{ .Release.Service | quote }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: reconciliation-range-worker
+      app.kubernetes.io/instance: {{ .Release.Name | quote }}
+      app.kubernetes.io/component: worker
+  template:
+    metadata:
+      annotations:
+        checksum/worker-config: {{ include (print $.Template.BasePath "/reconciliation-range-worker-configmap.yaml") . | sha256sum | quote }}
+      labels:
+        app.kubernetes.io/name: reconciliation-range-worker
+        app.kubernetes.io/instance: {{ .Release.Name | quote }}
+        app.kubernetes.io/component: worker
+        azure.workload.identity/use: "true"
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: {{ $worker.serviceAccountName | quote }}
+      restartPolicy: Always
+      terminationGracePeriodSeconds: {{ $worker.terminationGracePeriodSeconds }}
+      securityContext:
+{{ toYaml $worker.podSecurityContext | indent 8 }}
+      containers:
+        - name: range-worker
+          image: {{ printf "%s:%s" $image.repository $image.tag | quote }}
+          imagePullPolicy: {{ $image.pullPolicy | default "IfNotPresent" }}
+          args:
+            - --reconciliation-range-worker
+          securityContext:
+{{ toYaml $worker.securityContext | indent 12 }}
+          resources:
+{{ toYaml $worker.resources | indent 12 }}
+          envFrom:
+            - configMapRef:
+                name: {{ $configName }}
+          env:
+{{- range $key := list "APP_ENVIRONMENT" "OTEL_SERVICE_NAME" "JAVA_OPTS" "RECONCILIATION_COSMOS_ENDPOINT" "RECONCILIATION_COSMOS_DATABASE_NAME" "RECONCILIATION_COSMOS_RUNS_CONTAINER_NAME" "RECONCILIATION_COSMOS_REPORTS_CONTAINER_NAME" "RECONCILIATION_COSMOS_USE_MANAGED_IDENTITY" }}
+            - name: {{ $key }}
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ $worker.existingConfigMap | quote }}
+                  key: {{ $key }}
+{{- end }}
+            - name: RECONCILIATION_COSMOS_RANGE_RUNS_CONTAINER_NAME
+              value: "gpd-reconciliation-range-runs"
+            - name: RECONCILIATION_COSMOS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $worker.existingSecret | quote }}
+                  key: {{ $worker.cosmosKeySecretKey | quote }}
+{{- end }}
